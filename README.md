@@ -289,3 +289,32 @@ Contact us privately:
 4. Publish CVE advisory on the agreed date
 
 **Do not disclose publicly before we have a fix.**
+
+
+## Kafka Consumer Best Practices
+
+### ✅ Do
+- Commit offsets **after** processing, not before
+- Handle poison messages (DLQ + skip)
+- Poll frequently (< 5s) — avoid `rebalance`
+- Configure `max.poll.interval.ms` appropriately
+- Use `enable.auto.commit=false` with manual commit
+
+### ❌ Don't
+- Block inside `@KafkaListener` (use async handler)
+- Process more than `max.poll.records` per batch
+- Ignore `poll` timeout — it causes rebalance storm
+- Assume ordering — it's guaranteed only within a partition
+
+### Idempotent Consumer
+```java
+if (processedEventLog.contains(event.getId())) {
+    log.debug("Already processed, skipping: {}", event.getId());
+    return;
+}
+doProcess(event);
+processedEventLog.markProcessed(event.getId());
+```
+
+### Consumer Lag Alert
+Prometheus alert when `kafka_consumer_lag > 10000` — lag indicates your consumer is falling behind.
